@@ -1,23 +1,50 @@
-import { NextRequest, NextResponse } from 'next/server';
-import nodemailer from 'nodemailer';
+import { type NextRequest, NextResponse } from "next/server";
+import nodemailer from "nodemailer";
 
 export async function POST(request: NextRequest) {
   try {
     const body = await request.json();
-    const { name, email, phone, phoneCode, state, district, description } = body;
+    const clean = (v: unknown, max = 2000) =>
+      typeof v === "string" ? v.trim().slice(0, max) : "";
+    const esc = (v: string) =>
+      v
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+    const raw = {
+      name: clean(body?.name, 120),
+      email: clean(body?.email, 160),
+      phone: clean(body?.phone, 24),
+      phoneCode: clean(body?.phoneCode, 6),
+      state: clean(body?.state, 80),
+      district: clean(body?.district, 80),
+      description: clean(body?.description, 4000),
+    };
+    // Escaped copies go into the HTML email; the plain-text part uses raw values.
+    const { name, email, phone, phoneCode, state, district, description } = {
+      name: esc(raw.name),
+      email: esc(raw.email),
+      phone: esc(raw.phone),
+      phoneCode: esc(raw.phoneCode),
+      state: esc(raw.state),
+      district: esc(raw.district),
+      description: esc(raw.description),
+    };
 
     // Validate required fields
     if (!name || !email || !phone) {
       return NextResponse.json(
-        { error: 'Missing required fields' },
-        { status: 400 }
+        { error: "Missing required fields" },
+        { status: 400 },
       );
     }
 
     // Create transporter
     // For Gmail, you'll need to use an App Password or OAuth2
     const transporter = nodemailer.createTransport({
-      service: 'gmail',
+      service: "gmail",
       auth: {
         user: process.env.EMAIL_USER, // Your Gmail address
         pass: process.env.EMAIL_PASSWORD, // Your Gmail App Password
@@ -27,8 +54,9 @@ export async function POST(request: NextRequest) {
     // Email content
     const mailOptions = {
       from: process.env.EMAIL_USER,
-      to: 'myenumam@gmail.com',
-      subject: 'New Contact Form Submission - SJS Oil Website',
+      to: "myenumam@gmail.com",
+      replyTo: raw.email,
+      subject: "New Contact Form Submission - SJS Oil Website",
       html: `
         <!DOCTYPE html>
         <html>
@@ -93,26 +121,38 @@ export async function POST(request: NextRequest) {
                 <span class="value">${phoneCode} ${phone}</span>
               </div>
               
-              ${state ? `
+              ${
+                state
+                  ? `
               <div class="field">
                 <span class="label">State:</span>
                 <span class="value">${state}</span>
               </div>
-              ` : ''}
+              `
+                  : ""
+              }
               
-              ${district ? `
+              ${
+                district
+                  ? `
               <div class="field">
                 <span class="label">District:</span>
                 <span class="value">${district}</span>
               </div>
-              ` : ''}
+              `
+                  : ""
+              }
               
-              ${description ? `
+              ${
+                description
+                  ? `
               <div class="field">
                 <span class="label">Description/Message:</span>
-                <span class="value">${description.replace(/\n/g, '<br>')}</span>
+                <span class="value">${description.replace(/\n/g, "<br>")}</span>
               </div>
-              ` : ''}
+              `
+                  : ""
+              }
               
               <hr style="margin: 20px 0; border: none; border-top: 1px solid #ddd;">
               <p style="color: #777; font-size: 12px; text-align: center;">
@@ -125,12 +165,12 @@ export async function POST(request: NextRequest) {
       text: `
 New Contact Form Submission - SJS Oil Website
 
-Name: ${name}
-Email: ${email}
-Phone: ${phoneCode} ${phone}
-${state ? `State: ${state}` : ''}
-${district ? `District: ${district}` : ''}
-${description ? `Description: ${description}` : ''}
+Name: ${raw.name}
+Email: ${raw.email}
+Phone: ${raw.phoneCode} ${raw.phone}
+${raw.state ? `State: ${raw.state}` : ""}
+${raw.district ? `District: ${raw.district}` : ""}
+${raw.description ? `Description: ${raw.description}` : ""}
       `,
     };
 
@@ -138,15 +178,17 @@ ${description ? `Description: ${description}` : ''}
     await transporter.sendMail(mailOptions);
 
     return NextResponse.json(
-      { message: 'Email sent successfully' },
-      { status: 200 }
+      { message: "Email sent successfully" },
+      { status: 200 },
     );
   } catch (error) {
-    console.error('Error sending email:', error);
+    console.error("Error sending email:", error);
     return NextResponse.json(
-      { error: 'Failed to send email', details: error instanceof Error ? error.message : 'Unknown error' },
-      { status: 500 }
+      {
+        error: "Failed to send email",
+        details: error instanceof Error ? error.message : "Unknown error",
+      },
+      { status: 500 },
     );
   }
 }
-

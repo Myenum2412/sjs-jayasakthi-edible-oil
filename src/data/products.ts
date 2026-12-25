@@ -2,7 +2,8 @@
 function encodeImagePath(path: string): string {
   // Split the path and encode each segment separately, preserving the structure
   const parts = path.split('/').filter(part => part.length > 0);
-  return '/' + parts.map(part => encodeURIComponent(part)).join('/');
+  const webp = parts.map((part, i) => (i === parts.length - 1 ? part.replace(/\.(png|jpe?g)$/i, "") + ".webp" : part));
+  return '/' + webp.map(part => encodeURIComponent(part)).join('/');
 }
 
 // SEO-friendly product data matching folder structure
@@ -813,4 +814,4 @@ function shuffleArray<T>(array: T[]): T[] {
   return shuffled;
 }
 
-export const productsData = shuffleArray(data);
+export const productsData = data;

@@ -69,7 +69,7 @@ export function generateArticleStructuredData(article: {
       name: "Sri Jayasakthi Edible Oils Pvt. Ltd",
       logo: {
         "@type": "ImageObject",
-        url: `${process.env.NEXT_PUBLIC_SITE_URL || 'https://sri-jayasakthi-oils.com'}/logo.png`,
+        url: `${process.env.NEXT_PUBLIC_SITE_URL || 'https://sri-jayasakthi-oils.com'}/media/icon-512.png`,
       },
     },
     mainEntityOfPage: {

@@ -1,305 +1,244 @@
-import type { Metadata } from "next";
-import { Poppins } from "next/font/google";
+import type { Metadata, Viewport } from "next";
+import { Figtree, Fraunces } from "next/font/google";
+import Script from "next/script";
 import "./globals.css";
 import { Toaster } from "sonner";
-import { ConditionalLayout } from "@/components/ConditionalLayout";
-import FloatingContactButton from "@/components/FloatingContactButton";
-import { QueryProvider } from "@/lib/query-client";
-import { ThemeProvider } from "@/components/theme-provider";
 import { ErrorBoundaryWrapper } from "@/components/ErrorBoundaryWrapper";
+import { MobileActionBar } from "@/components/site/MobileActionBar";
+import { SiteFooter } from "@/components/site/SiteFooter";
+import { SiteHeader } from "@/components/site/SiteHeader";
 import { generateMetadata as generateBaseMetadata } from "@/lib/meta";
-import { WebVitals } from "@/components/WebVitals";
-import { WebVitalsScript } from "@/components/WebVitalsScript";
-import Script from "next/script";
-import { LoadingProvider } from "@/components/providers/LoadingProvider";
+import { site } from "@/lib/site";
 
-const poppins = Poppins({
-  variable: "--font-poppins",
+const display = Fraunces({
+  variable: "--font-display-face",
   subsets: ["latin"],
-  weight: ["300", "400", "500", "600", "700"],
   display: "swap",
-  preload: true,
-  fallback: ["system-ui", "arial"],
 });
 
-export const metadata: Metadata = generateBaseMetadata({
-  title: "Sri Jayasakthi Edible Oils Pvt. Ltd",
-  description:
-    "Sri Jayasakthi Edible Oils Pvt. Ltd is a leading manufacturer and supplier of edible oils and related products in India. Quality cooking oils including coconut oil, sunflower oil, groundnut oil, and more.",
-  keywords:
-    "edible oils, cooking oils, coconut oil, sunflower oil, groundnut oil, vegetable oil, vanaspati, rice bran oil, Sri Jayasakthi, India",
-  image: "/logo.png",
+const text = Figtree({
+  variable: "--font-text",
+  subsets: ["latin"],
+  display: "swap",
 });
+
+export const viewport: Viewport = {
+  themeColor: "#f6f3ec",
+  width: "device-width",
+  initialScale: 1,
+};
+
+const siteUrl =
+  process.env.NEXT_PUBLIC_SITE_URL ||
+  "https://www.srijayasaktiedibileoils.com";
+
+export const metadata: Metadata = {
+  ...generateBaseMetadata({
+    title:
+      "Edible Oil Manufacturer in Salem, Tamil Nadu | Sri Jayasakthi Edible Oils",
+    description:
+      "Sri Jayasakthi Edible Oils is a Salem, Tamil Nadu manufacturer of coconut oil, groundnut oil, sunflower oil, rice bran oil, castor oil and bakery vanaspati. Bulk supply and distributor enquiries welcome since 1985.",
+    keywords:
+      "edible oil manufacturer Salem, cooking oil Tamil Nadu, coconut oil Salem, groundnut oil supplier, sunflower oil wholesale, castor oil manufacturer, bakery vanaspati supplier, bulk edible oil Tamil Nadu, Sri Jayasakthi Edible Oils",
+    image: "/media/og.jpg",
+    url: "/",
+  }),
+  metadataBase: new URL(siteUrl),
+  verification: {
+    google: process.env.NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION,
+    other: process.env.NEXT_PUBLIC_BING_SITE_VERIFICATION
+      ? { "msvalidate.01": process.env.NEXT_PUBLIC_BING_SITE_VERIFICATION }
+      : undefined,
+  },
+  category: "food",
+};
 
 export default function RootLayout({
   children,
 }: {
   children: React.ReactNode;
 }) {
-  const siteUrl =
-    process.env.NEXT_PUBLIC_SITE_URL ||
-    "https://www.srijayasaktiedibileoils.com";
+  const gaId = process.env.NEXT_PUBLIC_GA_MEASUREMENT_ID || "G-5W2ZTPYWMG";
+
+  const organizationSchema = {
+    "@context": "https://schema.org",
+    "@type": "Organization",
+    "@id": `${siteUrl}/#organization`,
+    name: site.name,
+    alternateName: site.shortName,
+    url: siteUrl,
+    logo: {
+      "@type": "ImageObject",
+      url: `${siteUrl}/media/logo.webp`,
+    },
+    image: `${siteUrl}/media/plant-floor.webp`,
+    description:
+      "Manufacturer and supplier of edible cooking oils, castor oil and bakery fats in Salem, Tamil Nadu since 1985.",
+    email: site.email,
+    telephone: site.phones[0].tel,
+    address: {
+      "@type": "PostalAddress",
+      streetAddress: site.address.street,
+      addressLocality: site.address.city,
+      addressRegion: site.address.region,
+      postalCode: site.address.postalCode,
+      addressCountry: site.address.country,
+    },
+    areaServed: [
+      { "@type": "State", name: "Tamil Nadu" },
+      { "@type": "Country", name: "India" },
+    ],
+    contactPoint: site.phones.map((p) => ({
+      "@type": "ContactPoint",
+      telephone: p.tel,
+      contactType: p.label.toLowerCase().includes("sales")
+        ? "sales"
+        : "customer service",
+      areaServed: "IN",
+      availableLanguage: ["en", "ta"],
+    })),
+    sameAs: [] as string[],
+  };
+
+  const localBusinessSchema = {
+    "@context": "https://schema.org",
+    "@type": ["LocalBusiness", "FoodEstablishment"],
+    "@id": `${siteUrl}/#localbusiness`,
+    name: site.name,
+    alternateName: site.shortName,
+    description:
+      "Edible oil manufacturer in Salem, Tamil Nadu producing coconut, groundnut, sunflower, rice bran and palm oils, castor oil and bakery vanaspati since 1985.",
+    url: siteUrl,
+    telephone: site.phones[0].tel,
+    email: site.email,
+    priceRange: "₹₹",
+    image: `${siteUrl}/media/plant-floor.webp`,
+    logo: `${siteUrl}/media/logo.webp`,
+    address: {
+      "@type": "PostalAddress",
+      streetAddress: site.address.street,
+      addressLocality: site.address.city,
+      addressRegion: site.address.region,
+      postalCode: site.address.postalCode,
+      addressCountry: site.address.country,
+    },
+    geo: {
+      "@type": "GeoCoordinates",
+      latitude: 11.6643,
+      longitude: 78.146,
+    },
+    hasMap: site.address.maps,
+    openingHoursSpecification: [
+      {
+        "@type": "OpeningHoursSpecification",
+        dayOfWeek: [
+          "Monday",
+          "Tuesday",
+          "Wednesday",
+          "Thursday",
+          "Friday",
+          "Saturday",
+        ],
+        opens: "09:00",
+        closes: "18:00",
+      },
+    ],
+    areaServed: {
+      "@type": "GeoCircle",
+      geoMidpoint: {
+        "@type": "GeoCoordinates",
+        latitude: 11.6643,
+        longitude: 78.146,
+      },
+      geoRadius: "300000",
+    },
+    foundingDate: String(site.since),
+    parentOrganization: { "@id": `${siteUrl}/#organization` },
+  };
+
+  const websiteSchema = {
+    "@context": "https://schema.org",
+    "@type": "WebSite",
+    "@id": `${siteUrl}/#website`,
+    name: site.name,
+    url: siteUrl,
+    inLanguage: "en-IN",
+    publisher: { "@id": `${siteUrl}/#organization` },
+    potentialAction: {
+      "@type": "SearchAction",
+      target: {
+        "@type": "EntryPoint",
+        urlTemplate: `${siteUrl}/products?search={search_term_string}`,
+      },
+      "query-input": "required name=search_term_string",
+    },
+  };
 
   return (
-    <html lang="en" suppressHydrationWarning>
+    <html
+      lang="en"
+      className={`${display.variable} ${text.variable}`}
+      suppressHydrationWarning
+    >
       <head>
-        <link rel="manifest" href="/site.webmanifest" />
-        <meta name="theme-color" content="#000000" />
-        <link rel="icon" href="/logo.png" />
+        <link rel="manifest" href="/manifest.json" />
+        <link rel="icon" href="/favicon.ico" sizes="any" />
+        <link rel="apple-touch-icon" href="/media/icon-512.png" />
 
         {/* Geo Location Metadata for Salem, Tamil Nadu */}
         <meta name="geo.region" content="IN-TN" />
-        <meta name="geo.placename" content="Salem" />
+        <meta name="geo.placename" content="Salem, Tamil Nadu" />
         <meta name="geo.position" content="11.6643;78.1460" />
         <meta name="ICBM" content="11.6643, 78.1460" />
 
-        {/* Preconnect */}
-        <link rel="preconnect" href="https://fonts.googleapis.com" />
-        <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="" />
+        <link rel="dns-prefetch" href="https://www.googletagmanager.com" />
+        <link rel="preconnect" href="https://www.googletagmanager.com" crossOrigin="anonymous" />
 
-        {/* DNS Prefetch */}
-        <link rel="dns-prefetch" href="https://www.google-analytics.com" />
-
-        {/* Critical resource preloading for LCP */}
-        <link rel="preload" as="image" href="/images/aboutus.png" />
-        <link rel="preload" as="font" type="font/woff2" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
-
-        {/* LocalBusiness Schema */}
         <script
           type="application/ld+json"
           dangerouslySetInnerHTML={{
-            __html: JSON.stringify({
-              "@context": "https://schema.org",
-              "@type": "LocalBusiness",
-              "@id": `${siteUrl}/#business`,
-              name: "Sri Jayasakthi Edible Oils Pvt. Ltd",
-              alternateName: "Sri Jayasakthi Oils",
-              description: "Leading manufacturer and supplier of edible oils in Salem, Tamil Nadu. Quality cooking oils including coconut oil, sunflower oil, groundnut oil since 1985.",
-              url: siteUrl,
-              telephone: "+91-427-2234567",
-              email: "info@srijayasaktiedibileoils.com",
-              priceRange: "₹₹",
-              address: {
-                "@type": "PostalAddress",
-                streetAddress: "NH-44, Attur Main Road",
-                addressLocality: "Salem",
-                addressRegion: "Tamil Nadu",
-                addressCountry: "IN",
-                postalCode: "636001"
-              },
-              geo: {
-                "@type": "GeoCoordinates",
-                latitude: "11.6643",
-                longitude: "78.1460"
-              },
-              openingHoursSpecification: [
-                {
-                  "@type": "OpeningHoursSpecification",
-                  dayOfWeek: ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"],
-                  opens: "09:00",
-                  closes: "18:00"
-                }
-              ],
-              areaServed: {
-                "@type": "GeoCircle",
-                geoMidpoint: {
-                  "@type": "GeoCoordinates",
-                  latitude: "11.6643",
-                  longitude: "78.1460"
-                },
-                geoRadius: "100 km"
-              },
-              servesCuisine: "Indian",
-              sameAs: [],
-              brand: {
-                "@type": "Brand",
-                name: "Sri Jayasakthi Edible Oils"
-              },
-              aggregateRating: {
-                "@type": "AggregateRating",
-                ratingValue: "4.8",
-                reviewCount: "250",
-                bestRating: "5"
-              }
-            }),
+            __html: JSON.stringify(organizationSchema),
           }}
         />
-
-        {/* Geo Location Schema */}
         <script
           type="application/ld+json"
           dangerouslySetInnerHTML={{
-            __html: JSON.stringify({
-              "@context": "https://schema.org",
-              "@type": "Place",
-              name: "Sri Jayasakthi Edible Oils",
-              description: "Edible oil manufacturing facility in Salem, Tamil Nadu",
-              address: {
-                "@type": "PostalAddress",
-                addressLocality: "Salem",
-                addressRegion: "Tamil Nadu",
-                addressCountry: "IN"
-              },
-              geo: {
-                "@type": "GeoCoordinates",
-                latitude: "11.6643",
-                longitude: "78.1460"
-              }
-            }),
+            __html: JSON.stringify(localBusinessSchema),
           }}
         />
-
-        {/* Organization Schema */}
         <script
           type="application/ld+json"
           dangerouslySetInnerHTML={{
-            __html: JSON.stringify({
-              "@context": "https://schema.org",
-              "@type": "Organization",
-              name: "Sri Jayasakthi Edible Oils Pvt. Ltd",
-              url: siteUrl,
-              logo: `${siteUrl}/logo.png`,
-              description:
-                "Leading manufacturer and supplier of edible oils and related products in India",
-              contactPoint: {
-                "@type": "ContactPoint",
-                contactType: "Customer Service",
-                areaServed: "IN",
-                availableLanguage: ["en", "ta", "hi"],
-              },
-            }),
-          }}
-        />
-
-        {/* Website Search Schema */}
-        <script
-          type="application/ld+json"
-          dangerouslySetInnerHTML={{
-            __html: JSON.stringify({
-              "@context": "https://schema.org",
-              "@type": "WebSite",
-              url: siteUrl,
-              potentialAction: {
-                "@type": "SearchAction",
-                target: {
-                  "@type": "EntryPoint",
-                  urlTemplate: `${siteUrl}/products?search={search_term_string}`,
-                },
-                "query-input": "required name=search_term_string",
-              },
-            }),
-          }}
-        />
-
-        {/* Breadcrumb Schema */}
-        <script
-          type="application/ld+json"
-          dangerouslySetInnerHTML={{
-            __html: JSON.stringify({
-              "@context": "https://schema.org",
-              "@type": "BreadcrumbList",
-              itemListElement: [
-                {
-                  "@type": "ListItem",
-                  position: 1,
-                  name: "Home",
-                  item: siteUrl,
-                },
-                {
-                  "@type": "ListItem",
-                  position: 2,
-                  name: "Products",
-                  item: `${siteUrl}/products`,
-                },
-              ],
-            }),
-          }}
-        />
-
-        {/* FAQ Schema for SERP features */}
-        <script
-          type="application/ld+json"
-          dangerouslySetInnerHTML={{
-            __html: JSON.stringify({
-              "@context": "https://schema.org",
-              "@type": "FAQPage",
-              mainEntity: [
-                {
-                  "@type": "Question",
-                  name: "Where is Sri Jayasakthi Edible Oils located?",
-                  acceptedAnswer: {
-                    "@type": "Answer",
-                    text: "Sri Jayasakthi Edible Oils Pvt. Ltd is located in Salem, Tamil Nadu, India. We are a leading manufacturer and supplier of edible oils in the region since 1985."
-                  }
-                },
-                {
-                  "@type": "Question",
-                  name: "What types of edible oils do you offer?",
-                  acceptedAnswer: {
-                    "@type": "Answer",
-                    text: "We offer a wide range of premium edible oils including coconut oil, groundnut oil, sunflower oil, palm oil, rice bran oil, mustard oil, and gingelly oil. All our oils are pure and of the highest quality."
-                  }
-                },
-                {
-                  "@type": "Question",
-                  name: "Do you provide bulk oil supply in Tamil Nadu?",
-                  acceptedAnswer: {
-                    "@type": "Answer",
-                    text: "Yes, we provide bulk oil supply across Tamil Nadu including Salem, Namakkal, Erode, Coimbatore, and other districts."
-                  }
-                },
-                {
-                  "@type": "Question",
-                  name: "How can I place a bulk order for edible oils?",
-                  acceptedAnswer: {
-                    "@type": "Answer",
-                    text: "You can place bulk orders through our website's bulk order page, call us at +91-427-2234567, or email us at info@srijayasaktiedibileoils.com."
-                  }
-                }
-              ]
-            }),
+            __html: JSON.stringify(websiteSchema),
           }}
         />
       </head>
 
-      <body
-        className={`${poppins.variable} antialiased`}
-        suppressHydrationWarning
-      >
-        {/* Google Analytics */}
-        <Script
-          src="https://www.googletagmanager.com/gtag/js?id=G-5W2ZTPYWMG"
-          strategy="afterInteractive"
-        />
-        <Script id="ga-script" strategy="afterInteractive">
-          {`
-            window.dataLayer = window.dataLayer || [];
-            function gtag(){dataLayer.push(arguments);}
-            gtag('js', new Date());
-            gtag('config', 'G-5W2ZTPYWMG');
-          `}
-        </Script>
+      <body suppressHydrationWarning>
+        {gaId ? (
+          <>
+            <Script
+              src={`https://www.googletagmanager.com/gtag/js?id=${gaId}`}
+              strategy="lazyOnload"
+            />
+            <Script id="ga-script" strategy="lazyOnload">
+              {`
+                window.dataLayer = window.dataLayer || [];
+                function gtag(){dataLayer.push(arguments);}
+                gtag('js', new Date());
+                gtag('config', '${gaId}', { anonymize_ip: true });
+              `}
+            </Script>
+          </>
+        ) : null}
 
         <ErrorBoundaryWrapper>
-          <ThemeProvider
-            attribute="class"
-            defaultTheme="light"
-            enableSystem={false}
-          >
-            <QueryProvider>
-              <LoadingProvider>
-                <ConditionalLayout>
-                  {children}
-                  <FloatingContactButton />
-                </ConditionalLayout>
-                <Toaster position="top-right" richColors />
-                <WebVitals />
-              </LoadingProvider>
-            </QueryProvider>
-          </ThemeProvider>
+          <SiteHeader />
+          <main id="main">{children}</main>
+          <SiteFooter />
+          <MobileActionBar />
+          <Toaster position="top-center" />
         </ErrorBoundaryWrapper>
-
-        <WebVitalsScript />
       </body>
     </html>
   );

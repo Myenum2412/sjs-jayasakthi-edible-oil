@@ -1,83 +1,97 @@
-import { MetadataRoute } from "next";
+import type { MetadataRoute } from "next";
+import { blogPosts } from "@/data/blog";
 import { productsData } from "@/data/products";
 
 export default function sitemap(): MetadataRoute.Sitemap {
-  const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || "https://www.srijayasaktiedibileoils.com";
-  const baseUrl = siteUrl.endsWith("/") ? siteUrl.slice(0, -1) : siteUrl;
+  const siteUrl = (
+    process.env.NEXT_PUBLIC_SITE_URL ||
+    "https://www.srijayasaktiedibileoils.com"
+  ).replace(/\/$/, "");
   const now = new Date();
 
   // Static pages with optimized priorities and frequencies
   const staticPages: MetadataRoute.Sitemap = [
     {
-      url: baseUrl,
+      url: siteUrl,
       lastModified: now,
       changeFrequency: "daily",
       priority: 1.0,
     },
     {
-      url: `${baseUrl}/products`,
+      url: `${siteUrl}/products`,
       lastModified: now,
       changeFrequency: "daily",
       priority: 0.9,
     },
+    {
+      url: `${siteUrl}/blog`,
+      lastModified: now,
+      changeFrequency: "weekly",
+      priority: 0.9,
+    },
     // Salem Local SEO Pages
     {
-      url: `${baseUrl}/salem`,
+      url: `${siteUrl}/salem`,
       lastModified: now,
       changeFrequency: "weekly",
       priority: 0.9,
     },
     {
-      url: `${baseUrl}/products/salem`,
+      url: `${siteUrl}/products/salem`,
       lastModified: now,
       changeFrequency: "weekly",
       priority: 0.8,
     },
     {
-      url: `${baseUrl}/about-us`,
+      url: `${siteUrl}/about-us`,
       lastModified: now,
       changeFrequency: "monthly",
       priority: 0.8,
     },
     {
-      url: `${baseUrl}/bulk-order`,
+      url: `${siteUrl}/bulk-order`,
       lastModified: now,
       changeFrequency: "weekly",
       priority: 0.8,
     },
     {
-      url: `${baseUrl}/contact`,
+      url: `${siteUrl}/contact`,
       lastModified: now,
       changeFrequency: "monthly",
       priority: 0.7,
     },
     {
-      url: `${baseUrl}/wishlist`,
+      url: `${siteUrl}/wishlist`,
       lastModified: now,
       changeFrequency: "weekly",
-      priority: 0.6,
+      priority: 0.4,
     },
   ];
 
-  // Product pages - get unique products by name to avoid duplicates
-  // Using Map for better performance than array filtering
-  const uniqueProducts = new Map<string, typeof productsData[0]>();
+  // Product pages
+  const uniqueProducts = new Map<string, (typeof productsData)[0]>();
   productsData.forEach((product) => {
-    // Using slug as key ensures all products (even variants) are in the sitemap
     const key = product.slug.toLowerCase().trim();
     if (!uniqueProducts.has(key)) {
       uniqueProducts.set(key, product);
     }
   });
 
-  const productPages: MetadataRoute.Sitemap = Array.from(uniqueProducts.values()).map((product) => ({
-    url: `${baseUrl}/products/${product.slug}`,
+  const productPages: MetadataRoute.Sitemap = Array.from(
+    uniqueProducts.values(),
+  ).map((product) => ({
+    url: `${siteUrl}/products/${product.slug}`,
     lastModified: now,
     changeFrequency: "weekly" as const,
-    priority: 0.9,
+    priority: 0.8,
   }));
 
-  // Combine and return - limit to prevent sitemap bloat
-  const allPages = [...staticPages, ...productPages].slice(0, 50000); // Google limit is 50k
-  return allPages;
+  const blogPages: MetadataRoute.Sitemap = blogPosts.map((post) => ({
+    url: `${siteUrl}/blog/${post.slug}`,
+    lastModified: new Date(post.updatedAt),
+    changeFrequency: "monthly" as const,
+    priority: 0.7,
+  }));
+
+  return [...staticPages, ...productPages, ...blogPages].slice(0, 50000);
 }

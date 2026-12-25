@@ -1,48 +1,62 @@
-import MaxWidthWrapper from '@/components/MaxWidthWrapper'
-import ProductsSection from '@/components/products/ProductsSection'
-import React from 'react'
-import { productsData } from '@/data/products'
+import { Suspense } from "react";
+import { PageHeader } from "@/components/site/PageHeader";
+import { ProductCard } from "@/components/site/ProductCard";
+import { ProductsBrowser } from "@/components/site/ProductsBrowser";
+import { productsData } from "@/data/products";
 import {
-  generateProductsPageMetadata,
-  generateProductsListStructuredData,
   generateOrganizationStructuredData,
+  generateProductsListStructuredData,
+  generateProductsPageMetadata,
   generateWebSiteStructuredData,
-} from '@/lib/meta'
+} from "@/lib/meta";
 
-export const metadata = generateProductsPageMetadata()
+export const metadata = generateProductsPageMetadata();
 
-function page() {
-  // Generate advanced structured data
-  const itemListStructuredData = generateProductsListStructuredData(productsData);
-  const organizationStructuredData = generateOrganizationStructuredData();
-  const websiteStructuredData = generateWebSiteStructuredData();
+export default function ProductsPage() {
+  const siteUrl = (process.env.NEXT_PUBLIC_SITE_URL || "https://www.srijayasaktiedibileoils.com").replace(/\/$/, "");
+  const structured = [
+    generateProductsListStructuredData(productsData),
+    generateOrganizationStructuredData(),
+    generateWebSiteStructuredData(),
+    {
+      "@context": "https://schema.org",
+      "@type": "BreadcrumbList",
+      itemListElement: [
+        { "@type": "ListItem", position: 1, name: "Home", item: siteUrl },
+        { "@type": "ListItem", position: 2, name: "Products", item: `${siteUrl}/products` },
+      ],
+    },
+  ];
 
   return (
     <>
-      {/* Advanced Structured Data for Products Listing */}
-      <script
-        type="application/ld+json"
-        dangerouslySetInnerHTML={{
-          __html: JSON.stringify(itemListStructuredData),
-        }}
+      {structured.map((data, i) => (
+        <script
+          key={i}
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{ __html: JSON.stringify(data) }}
+        />
+      ))}
+      <PageHeader
+        crumbs={[{ label: "Home", href: "/" }, { label: "Products" }]}
+        title="Edible oils and bakery fats"
+        lead={`${productsData.length} packs across our own brands, from 500 ml pouches for the home to 15 kg tins for kitchens and resellers.`}
       />
-      <script
-        type="application/ld+json"
-        dangerouslySetInnerHTML={{
-          __html: JSON.stringify(organizationStructuredData),
-        }}
-      />
-      <script
-        type="application/ld+json"
-        dangerouslySetInnerHTML={{
-          __html: JSON.stringify(websiteStructuredData),
-        }}
-      />
-      <MaxWidthWrapper>
-        <ProductsSection/>
-      </MaxWidthWrapper>
+      <section className="pb-[var(--section-y)]" aria-label="Product list">
+        <div className="wrap">
+          <Suspense
+            fallback={
+              <div className="mt-[124px] grid grid-cols-2 gap-3 md:grid-cols-3 md:gap-5 lg:grid-cols-4">
+                {productsData.map((p) => (
+                  <ProductCard key={p.id} product={p} />
+                ))}
+              </div>
+            }
+          >
+            <ProductsBrowser products={productsData} />
+          </Suspense>
+        </div>
+      </section>
     </>
-  )
+  );
 }
-
-export default page

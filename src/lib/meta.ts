@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { productsData, Product } from "@/data/products";
+import { site } from "@/lib/site";
 
 const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || "https://www.srijayasaktiedibileoils.com";
 const siteName = "Sri Jayasakthi Edible Oils - Salem's Trusted Brand";
@@ -31,7 +32,7 @@ export function generateMetadata(options: {
     noindex = false,
   } = options;
 
-  const ogImage = image || `${siteUrl}/logo.png`;
+  const ogImage = image || `${siteUrl}/media/og.jpg`;
   const fullTitle = title === siteName ? title : `${title} | ${siteName}`;
 
   return {
@@ -44,8 +45,8 @@ export function generateMetadata(options: {
     publisher: siteName,
     manifest: "/manifest.json",
     icons: {
-      icon: "/logo.png",
-      apple: "/logo.png",
+      icon: "/media/icon-192.png",
+      apple: "/media/icon-512.png",
     },
     robots: {
       index: !noindex,
@@ -90,20 +91,21 @@ export function generateMetadata(options: {
 
 export function generateProductsPageMetadata(): Metadata {
   return {
-    title: `Pure Cooking Oils in Salem - Products | ${siteName}`,
-    description: "Explore our range of premium edible oils in Salem, Tamil Nadu. Quality coconut, sunflower, and groundnut oils for your kitchen, refined for health and tradition. Bulk orders welcome across Tamil Nadu.",
-    keywords: "cooking oils Salem, best edible oils Salem Tamil Nadu, groundnut oil price Salem, Sri Jayasakthi oils, edible oil shop Salem, coconut oil near me Tamil Nadu, wholesale cooking oils Namakkal, bulk oil suppliers Erode",
+    title: `Cooking Oils & Edible Oils in Salem, Tamil Nadu | ${site.name}`,
+    description: "Browse cooking oils, castor oil, and bakery vanaspati from Sri Jayasakthi Edible Oils. Coconut, groundnut, sunflower, rice bran oils in retail and bulk packs. Salem, Tamil Nadu.",
+    keywords: "cooking oils Salem, edible oils Tamil Nadu, groundnut oil supplier, sunflower oil wholesale, coconut oil manufacturer, bulk edible oil supplier Salem, Sri Jayasakthi products",
+    alternates: { canonical: `${siteUrl}/products` },
     openGraph: {
-      title: `Pure Cooking Oils in Salem - Products | ${siteName}`,
-      description: "Explore our range of premium edible oils in Salem",
+      title: `Cooking Oils & Edible Oils in Salem, Tamil Nadu | ${site.name}`,
+      description: "Browse cooking oils, castor oil, and bakery vanaspati from Sri Jayasakthi Edible Oils in Salem, Tamil Nadu.",
       url: `${siteUrl}/products`,
-      siteName,
+      siteName: site.name,
       type: "website",
     },
     twitter: {
       card: "summary_large_image",
-      title: `Pure Cooking Oils in Salem - Products | ${siteName}`,
-      description: "Explore our range of premium edible oils in Salem",
+      title: `Cooking Oils & Edible Oils in Salem | ${site.name}`,
+      description: "Cooking oils, castor oil, and bakery vanaspati in retail and bulk packs from Salem, Tamil Nadu.",
     },
   };
 }
@@ -183,53 +185,42 @@ export function generateOrganizationStructuredData() {
   return {
     "@context": "https://schema.org",
     "@type": "Organization",
-    name: siteName,
+    "@id": `${siteUrl}/#organization`,
+    name: site.name,
+    alternateName: site.shortName,
     url: siteUrl,
-    logo: `${siteUrl}/logo.png`,
+    logo: `${siteUrl}/media/logo.webp`,
+    image: `${siteUrl}/media/plant-floor.webp`,
     description: defaultDescription,
+    email: site.email,
+    telephone: site.phones[0].tel,
     address: {
       "@type": "PostalAddress",
-      streetAddress: "NH-44, Attur Main Road",
-      addressLocality: "Salem",
-      addressRegion: "Tamil Nadu",
-      addressCountry: "IN",
-      postalCode: "636001"
+      streetAddress: site.address.street,
+      addressLocality: site.address.city,
+      addressRegion: site.address.region,
+      postalCode: site.address.postalCode,
+      addressCountry: site.address.country,
     },
     geo: {
       "@type": "GeoCoordinates",
-      latitude: "11.6643",
-      longitude: "78.1460"
+      latitude: 11.6643,
+      longitude: 78.1460,
     },
-    telephone: "+91-427-2234567",
-    email: "info@srijayasaktiedibileoils.com",
-    priceRange: "₹₹",
-    contactPoint: {
+    contactPoint: site.phones.map((p) => ({
       "@type": "ContactPoint",
-      contactType: "Customer Service",
+      contactType: p.label.toLowerCase().includes("sales") ? "sales" : "customer service",
       areaServed: "IN",
-      availableLanguage: ["en", "ta", "hi"],
-      telephone: "+91-427-2234567"
-    },
-    areaServed: {
-      "@type": "GeoCircle",
-      geoMidpoint: {
-        "@type": "GeoCoordinates",
-        latitude: "11.6643",
-        longitude: "78.1460"
-      },
-      geoRadius: "100 km"
-    },
-    sameAs: [],
-    foundingDate: "1985",
+      availableLanguage: ["en", "ta"],
+      telephone: p.tel,
+    })),
+    areaServed: ["Tamil Nadu", "Karnataka", "Kerala", "Andhra Pradesh", "India"],
+    sameAs: [] as string[],
+    foundingDate: String(site.since),
     brand: {
       "@type": "Brand",
-      name: "Sri Jayasakthi Edible Oils"
+      name: site.shortName,
     },
-    aggregateRating: {
-      "@type": "AggregateRating",
-      ratingValue: "4.8",
-      reviewCount: "250"
-    }
   };
 }
 
